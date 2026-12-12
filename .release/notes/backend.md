@@ -1,8 +1,8 @@
-# Backend 1.24.0
+# Backend 1.25.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `backend/v1.23.0`.
+Changes since `backend/v1.24.0`.
 
-- Leave clients of manifest-imported systems to onboarding (`1c075966`)
+- Add the application rail and application panel to the signed-in shell (`b5cdf22e`)
