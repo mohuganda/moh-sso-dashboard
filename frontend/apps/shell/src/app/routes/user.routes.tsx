@@ -8,13 +8,20 @@ function IssueRedirect() {
 
 /**
  * Health BI, a hosted module (@moh-sso/dwh-visualization) imported from its application
- * manifest. It replaced the Report Browser page at /apps/dwh/dashboards.
+ * manifest, is the Data & Statistics home page: /apps/dwh mounts it beside the Data &
+ * Statistics panel. It replaced the Report Browser page at /apps/dwh/dashboards.
  */
-const HEALTH_BI_ROUTE = "/apps/extensions/datawarehouse-report-browser";
+const HEALTH_BI_CLIENT_ID = "datawarehouse-report-browser";
+const DATA_STATISTICS_HOME = "/apps/dwh";
 
 function HealthBiRedirect() {
   const location = useLocation();
-  return <Navigate to={{ pathname: HEALTH_BI_ROUTE, search: location.search }} replace />;
+  return (
+    <Navigate
+      to={{ pathname: DATA_STATISTICS_HOME, search: location.search, hash: location.hash }}
+      replace
+    />
+  );
 }
 
 import { ProtectedRoute } from "./guards/ProtectedRoute";
@@ -48,7 +55,7 @@ import AppSettingsPage from "@/app/settings/pages/AppSettingsPage";
 import AboutSettingsPage from "@/app/settings/pages/AboutSettingsPage";
 
 import { SingleSpaApp } from "@/app/microfrontends/SingleSpaApp";
-import { ManifestApplication } from "@/app/microfrontends/ManifestApplication";
+import { HostedModule, ManifestApplication } from "@/app/microfrontends/ManifestApplication";
 
 import {
   dataVisualizerLifecycles,
@@ -144,7 +151,13 @@ export const userRoutes = (
         DWH
        ========================= */}
     <Route path="dwh">
-      <Route index element={<HealthBiRedirect />} />
+      <Route
+        index
+        element={userPage(
+          <HostedModule clientId={HEALTH_BI_CLIENT_ID} basename={DATA_STATISTICS_HOME} />,
+          withSystemAccess(SYSTEMS.dataStatistics),
+        )}
+      />
 
       <Route
         path="report-scheduler/*"

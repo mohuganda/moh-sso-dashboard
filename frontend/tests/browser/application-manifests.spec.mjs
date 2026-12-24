@@ -423,6 +423,73 @@ export async function unmount(props) { props.domElement.textContent = ""; }`,
   expect(failures).toEqual([]);
 });
 
+test("Health BI is the Data & Statistics home page, beside its panel", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const failures = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  await page.route("https://health-bi.example.org/single-spa.js", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      headers: { "access-control-allow-origin": "*" },
+      body: `export async function bootstrap() {}
+export async function mount(props) {
+  props.domElement.textContent = "Health BI at " + props.basename + (props.navigation ? " with navigation" : "");
+}
+export async function unmount(props) { props.domElement.textContent = ""; }`,
+    }),
+  );
+  const dataStatistics = {
+    clientId: "data-statistics",
+    displayName: "Data & Statistics",
+    roles: [],
+    displayInLauncher: false,
+    displayInSideNav: true,
+    launchUrl: "/apps/dwh",
+    systemType: "platform",
+    launchMode: "internal",
+    category: "platform",
+    navigation: JSON.stringify([
+      {
+        id: "data-validation",
+        label: "Data Validation",
+        path: "/apps/dwh/data-validation",
+        order: 20,
+      },
+      { id: "documents", label: "Document Management", path: "/apps/dwh/documents", order: 40 },
+    ]),
+  };
+  await page.route("http://127.0.0.1:5417/ssobackend/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    let data = [];
+    if (path.endsWith("/auth/me"))
+      data = { user: { ...admin, accessibleSystems: [dataStatistics] } };
+    else if (path.endsWith("/applications/datawarehouse-report-browser/manifest"))
+      data = {
+        id: "datawarehouse-report-browser",
+        name: "Health BI",
+        version: "0.1.0",
+        launch: {
+          mode: "microfrontend",
+          appName: "@moh-extensions/datawarehouse-report-browser",
+          entryUrl: "https://health-bi.example.org/single-spa.js",
+          route: "/apps/extensions/datawarehouse-report-browser",
+        },
+      };
+    else if (path.includes("unread")) data = { count: 0 };
+    await route.fulfill({ json: { success: true, data } });
+  });
+
+  // The old Dashboards address lands on the Data & Statistics home page.
+  await page.goto("/apps/dwh/dashboards?report=malaria");
+  await expect(page).toHaveURL(/\/apps\/dwh\?report=malaria$/);
+  const main = page.locator("#main-content");
+  await expect(main.getByText("Health BI at /apps/dwh", { exact: true })).toBeVisible();
+  const panel = page.getByRole("navigation", { name: "Application navigation" });
+  await expect(panel.getByRole("link", { name: "Data Validation" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Dashboards" })).toHaveCount(0);
+  expect(failures).toEqual([]);
+});
+
 test("portal styles leave a hosted module's common class names alone", async ({ page }) => {
   // Bootstrap's !important utilities, once loaded for every page, painted these
   // class names (shared with Tailwind and others) inside hosted modules.

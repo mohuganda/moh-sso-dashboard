@@ -131,7 +131,11 @@ Invalid explicit settings fail closed with `frame-ancestors 'none'` and
 Health BI runs in the portal as a hosted single-spa module at
 `/apps/extensions/datawarehouse-report-browser` (`@moh-sso/dwh-visualization`, from the
 `microfrontend/` folder of dwh_visualization). It replaced the portal's Report Browser
-module; `/apps/dwh` and `/apps/dwh/dashboards` redirect to it. One Keycloak client does everything:
+module, and it is the **Data & Statistics home page**: `/apps/dwh` mounts it beside the Data &
+Statistics panel (basename `/apps/dwh`, no `navigation` prop), and `/apps/dwh/dashboards`
+redirects there. Its own route keeps working; to keep a second Health BI item out of the rail,
+set its **Application rail** to *Hidden from the rail* (Admin → Systems or the application's
+settings on Admin → RBAC). One Keycloak client does everything:
 `datawarehouse-report-browser` is the portal entry (the manifest's `metadata.id`), holds the
 access role `report_browser_access` and signs people in. Health BI accepts tokens only from
 that client.
@@ -144,7 +148,7 @@ The bootstrap sets `PORTAL_ALLOWED_ORIGINS=http://localhost:3000` in Health BI's
 `.local-docker/.env`, so the module can read the page and call the API from the portal. The
 local realm's client allows the module's redirect URIs
 (`http://localhost:3000/apps/extensions/datawarehouse-report-browser*`,
-`http://localhost:3000/silent-check-sso.html`) and the portal's web origin, and declares the
+`http://localhost:3000/apps/dwh*`, `http://localhost:3000/silent-check-sso.html`) and the portal's web origin, and declares the
 client role. An existing realm picks up the URIs with `make sso-reconcile-keycloak`; the
 manifest import creates the role if it is missing. Serve the module and import its manifest as
 dwh_visualization's `microfrontend/README.md` describes. The production realm export is

@@ -8,8 +8,25 @@ import { ErrorState } from "@moh-sso/ui";
 import { moduleNavigationFor } from "./moduleNavigation";
 import { SingleSpaApp } from "./SingleSpaApp";
 
+/** The hosted module at its own route, /apps/extensions/<clientId>. */
 export function ManifestApplication() {
   const { clientId = "" } = useParams();
+  return <HostedModule clientId={clientId} />;
+}
+
+type HostedModuleProps = {
+  /** The application's Keycloak client ID, its manifest's metadata.id. */
+  clientId: string;
+  /**
+   * Where the module is mounted, when not at its manifest route: another
+   * application's page, such as Health BI as the Data & Statistics home page.
+   * The module then gets no `navigation`, since the panel belongs to that application.
+   */
+  basename?: string;
+};
+
+/** A hosted module from its application manifest, mounted at its route or at `basename`. */
+export function HostedModule({ clientId, basename }: HostedModuleProps) {
   const { data, isFetching, isError, refetch } = useGetApplicationManifestRuntimeQuery(clientId, {
     refetchOnMountOrArgChange: true,
   });
@@ -23,8 +40,9 @@ export function ManifestApplication() {
   const portalNavigation =
     accessibleSystems.find((system) => system.clientId === clientId)?.displayInSideNav !== false;
   const navigation = useMemo(
-    () => (route && portalNavigation ? moduleNavigationFor(clientId, route) : undefined),
-    [clientId, route, portalNavigation],
+    () =>
+      route && portalNavigation && !basename ? moduleNavigationFor(clientId, route) : undefined,
+    [clientId, route, portalNavigation, basename],
   );
   const loader = useMemo(
     () => async (): Promise<MicrofrontendLifecycle> => {
@@ -61,9 +79,9 @@ export function ManifestApplication() {
 
   return (
     <SingleSpaApp
-      key={`${clientId}:${entryUrl}`}
+      key={`${clientId}:${entryUrl}:${basename ?? ""}`}
       appName={data.launch.appName}
-      basename={data.launch.route}
+      basename={basename ?? data.launch.route}
       apiBaseUrl={config?.apiBaseUrl}
       config={config}
       lifecycles={loader}
