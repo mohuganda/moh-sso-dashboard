@@ -39,7 +39,6 @@ type Config struct {
 	// ==================================================
 	FrontendBaseURL             string `mapstructure:"FRONTEND_BASE_URL"`
 	FrontendRedirectURI         string `mapstructure:"FRONTEND_REDIRECT_URI"`
-	LoginURL                    string `mapstructure:"LOGIN_URL"`
 	AuthReturnURLAllowedOrigins string `mapstructure:"AUTH_RETURN_URL_ALLOWED_ORIGINS"`
 	CookieDomain                string `mapstructure:"COOKIE_DOMAIN"`
 
@@ -109,14 +108,6 @@ type Config struct {
 	IdentitySyncAutoLinkApps string `mapstructure:"IDENTITY_SYNC_AUTO_LINK_APPS"`
 
 	// ==================================================
-	// TLS
-	// ==================================================
-	EnableTLS             bool   `mapstructure:"ENABLE_TLS"`
-	TLSCert               string `mapstructure:"TLS_CERT"`
-	TLSKey                string `mapstructure:"TLS_KEY"`
-	TLSKeycloakCACertPath string `mapstructure:"TLS_KEYCLOAK_CA_CERT_PATH"`
-
-	// ==================================================
 	// Database
 	// ==================================================
 	DBDriver               string `mapstructure:"DB_DRIVER"`
@@ -143,13 +134,6 @@ type Config struct {
 	RedisHost     string `mapstructure:"REDIS_HOST"`
 	RedisPort     string `mapstructure:"REDIS_PORT"`
 	RedisPassword string `mapstructure:"REDIS_PASSWORD"`
-
-	// ==================================================
-	// JWT
-	// ==================================================
-	TokenSymmetricKey    string        `mapstructure:"TOKEN_SYMMETRIC_KEY"`
-	AccessTokenDuration  time.Duration `mapstructure:"ACCESS_TOKEN_DURATION"`
-	RefreshTokenDuration time.Duration `mapstructure:"REFRESH_TOKEN_DURATION"`
 
 	// ==================================================
 	// Storage
@@ -199,7 +183,6 @@ type Config struct {
 	SMTPGM               SMTPGMConfig               `mapstructure:",squash"`
 	Email                EmailConfig                `mapstructure:",squash"`
 	Announcement         AnnouncementConfig         `mapstructure:",squash"`
-	Retry                RetryConfig                `mapstructure:",squash"`
 	Notification         NotificationConfig         `mapstructure:",squash"`
 	NotificationDelivery NotificationDeliveryConfig `mapstructure:",squash"`
 	SMS                  SMSConfig                  `mapstructure:",squash"`
@@ -245,11 +228,6 @@ type AnnouncementConfig struct {
 	AllowedAttachmentTypes string `mapstructure:"ANNOUNCEMENT_ALLOWED_ATTACHMENT_TYPES"`
 }
 
-type RetryConfig struct {
-	MaxAttempts int           `mapstructure:"RETRY_MAX_ATTEMPTS"`
-	BaseDelay   time.Duration `mapstructure:"RETRY_BASE_DELAY"`
-}
-
 type NotificationConfig struct {
 	PlatformName      string `mapstructure:"PLATFORM_NAME"`
 	SystemAdminName   string `mapstructure:"SYSTEM_ADMIN_NAME"`
@@ -279,10 +257,6 @@ type SMSConfig struct {
 	AfricasTalkingUsername string `mapstructure:"AFRICASTALKING_USERNAME"`
 	AfricasTalkingAPIKey   string `mapstructure:"AFRICASTALKING_API_KEY"`
 	AfricasTalkingSenderID string `mapstructure:"AFRICASTALKING_SENDER_ID"`
-
-	TwilioAccountSID string `mapstructure:"TWILIO_ACCOUNT_SID"`
-	TwilioAuthToken  string `mapstructure:"TWILIO_AUTH_TOKEN"`
-	TwilioFromNumber string `mapstructure:"TWILIO_FROM_NUMBER"`
 }
 
 func LoadConfig(path string) (*Config, error) {
@@ -347,7 +321,6 @@ func setDefaults() {
 	// ==================================================
 	viper.SetDefault("FRONTEND_BASE_URL", "http://localhost:3000")
 	viper.SetDefault("FRONTEND_REDIRECT_URI", "http://localhost:3000")
-	viper.SetDefault("LOGIN_URL", "http://localhost:9000/api/v1/auth/login")
 	viper.SetDefault("AUTH_RETURN_URL_ALLOWED_ORIGINS", "http://localhost:3000")
 	viper.SetDefault("COOKIE_DOMAIN", "")
 
@@ -407,8 +380,6 @@ func setDefaults() {
 	// ==================================================
 	// Retry defaults
 	// ==================================================
-	viper.SetDefault("RETRY_MAX_ATTEMPTS", 3)
-	viper.SetDefault("RETRY_BASE_DELAY", "2s")
 
 	// ==================================================
 	// Notification defaults
@@ -452,7 +423,6 @@ func envBindings() map[string]string {
 		"FRONTEND_BASE_URL":                     "FRONTEND_BASE_URL",
 		"FRONTEND_REDIRECT_URI":                 "FRONTEND_REDIRECT_URI",
 		"COOKIE_DOMAIN":                         "COOKIE_DOMAIN",
-		"LOGIN_URL":                             "LOGIN_URL",
 		"AUTH_RETURN_URL_ALLOWED_ORIGINS":       "AUTH_RETURN_URL_ALLOWED_ORIGINS",
 		"HEALTH_BI_BASE_URL":                    "HEALTH_BI_BASE_URL",
 		"HEALTH_BI_KEYCLOAK_CLIENT_ID":          "HEALTH_BI_KEYCLOAK_CLIENT_ID",
@@ -491,10 +461,6 @@ func envBindings() map[string]string {
 		"RBAC_STARTUP_SYNC_USERS":               "RBAC_STARTUP_SYNC_USERS",
 		"RBAC_STARTUP_SYNC_FAIL_ON_ERROR":       "RBAC_STARTUP_SYNC_FAIL_ON_ERROR",
 		"IDENTITY_SYNC_AUTO_LINK_APPS":          "IDENTITY_SYNC_AUTO_LINK_APPS",
-		"ENABLE_TLS":                            "ENABLE_TLS",
-		"TLS_CERT":                              "TLS_CERT",
-		"TLS_KEY":                               "TLS_KEY",
-		"TLS_KEYCLOAK_CA_CERT_PATH":             "TLS_KEYCLOAK_CA_CERT_PATH",
 		"DB_DRIVER":                             "DB_DRIVER",
 		"DB_HOST":                               "DB_HOST",
 		"DB_PORT":                               "DB_PORT",
@@ -505,9 +471,6 @@ func envBindings() map[string]string {
 		"REDIS_HOST":                            "REDIS_HOST",
 		"REDIS_PORT":                            "REDIS_PORT",
 		"REDIS_PASSWORD":                        "REDIS_PASSWORD",
-		"TOKEN_SYMMETRIC_KEY":                   "TOKEN_SYMMETRIC_KEY",
-		"ACCESS_TOKEN_DURATION":                 "ACCESS_TOKEN_DURATION",
-		"REFRESH_TOKEN_DURATION":                "REFRESH_TOKEN_DURATION",
 		"STORAGE_PROVIDER":                      "STORAGE_PROVIDER",
 		"LOCAL_BASE_PATH":                       "LOCAL_BASE_PATH",
 		"NFS_BASE_PATH":                         "NFS_BASE_PATH",
@@ -556,8 +519,6 @@ func envBindings() map[string]string {
 		"ANNOUNCEMENT_MAX_ATTACHMENTS":          "ANNOUNCEMENT_MAX_ATTACHMENTS",
 		"ANNOUNCEMENT_MAX_ATTACHMENT_BYTES":     "ANNOUNCEMENT_MAX_ATTACHMENT_BYTES",
 		"ANNOUNCEMENT_ALLOWED_ATTACHMENT_TYPES": "ANNOUNCEMENT_ALLOWED_ATTACHMENT_TYPES",
-		"RETRY_MAX_ATTEMPTS":                    "RETRY_MAX_ATTEMPTS",
-		"RETRY_BASE_DELAY":                      "RETRY_BASE_DELAY",
 		"PLATFORM_NAME":                         "PLATFORM_NAME",
 		"SYSTEM_ADMIN_NAME":                     "SYSTEM_ADMIN_NAME",
 		"SYSTEM_ADMIN_EMAIL":                    "SYSTEM_ADMIN_EMAIL",
@@ -576,9 +537,6 @@ func envBindings() map[string]string {
 		"AFRICASTALKING_USERNAME":               "AFRICASTALKING_USERNAME",
 		"AFRICASTALKING_API_KEY":                "AFRICASTALKING_API_KEY",
 		"AFRICASTALKING_SENDER_ID":              "AFRICASTALKING_SENDER_ID",
-		"TWILIO_ACCOUNT_SID":                    "TWILIO_ACCOUNT_SID",
-		"TWILIO_AUTH_TOKEN":                     "TWILIO_AUTH_TOKEN",
-		"TWILIO_FROM_NUMBER":                    "TWILIO_FROM_NUMBER",
 	}
 }
 
@@ -607,7 +565,6 @@ func normalizeConfig(c *Config) {
 	// ==================================================
 	c.FrontendBaseURL = trimURL(c.FrontendBaseURL)
 	c.FrontendRedirectURI = strings.TrimSpace(c.FrontendRedirectURI)
-	c.LoginURL = strings.TrimSpace(c.LoginURL)
 	c.AuthReturnURLAllowedOrigins = strings.TrimSpace(c.AuthReturnURLAllowedOrigins)
 	c.CookieDomain = normalizeCookieDomain(c.CookieDomain, c.Environment)
 
@@ -775,9 +732,6 @@ func normalizeConfig(c *Config) {
 	c.SMS.AfricasTalkingUsername = strings.TrimSpace(c.SMS.AfricasTalkingUsername)
 	c.SMS.AfricasTalkingAPIKey = strings.TrimSpace(c.SMS.AfricasTalkingAPIKey)
 	c.SMS.AfricasTalkingSenderID = strings.TrimSpace(c.SMS.AfricasTalkingSenderID)
-	c.SMS.TwilioAccountSID = strings.TrimSpace(c.SMS.TwilioAccountSID)
-	c.SMS.TwilioAuthToken = strings.TrimSpace(c.SMS.TwilioAuthToken)
-	c.SMS.TwilioFromNumber = strings.TrimSpace(c.SMS.TwilioFromNumber)
 }
 
 // ==================================================
@@ -1023,6 +977,9 @@ func validateConfig(c *Config) error {
 	if err := validateDatabaseConfig(c); err != nil {
 		return err
 	}
+	if err := validateProductionSecrets(c); err != nil {
+		return err
+	}
 	if c.CoreOnly() {
 		return nil
 	}
@@ -1035,10 +992,6 @@ func validateConfig(c *Config) error {
 	}
 
 	if err := validateSMTPConfig(c); err != nil {
-		return err
-	}
-
-	if err := validateRetryConfig(c); err != nil {
 		return err
 	}
 
@@ -1092,12 +1045,6 @@ func validateFrontendConfig(c *Config) error {
 		return err
 	}
 
-	if strings.TrimSpace(c.LoginURL) != "" {
-		if err := validateHTTPURL("LOGIN_URL", c.LoginURL); err != nil {
-			return err
-		}
-	}
-
 	if strings.TrimSpace(c.FrontendRedirectURI) != "" {
 		if err := validateHTTPURL("FRONTEND_REDIRECT_URI", c.FrontendRedirectURI); err != nil {
 			return err
@@ -1118,9 +1065,6 @@ func validateFrontendConfig(c *Config) error {
 	if c.IsProduction() && !c.AllowInsecureHTTP {
 		if !strings.HasPrefix(c.FrontendBaseURL, "https://") {
 			return errors.New("FRONTEND_BASE_URL must use https:// in production")
-		}
-		if strings.TrimSpace(c.LoginURL) != "" && !strings.HasPrefix(c.LoginURL, "https://") {
-			return errors.New("LOGIN_URL must use https:// in production")
 		}
 	}
 
@@ -1258,17 +1202,6 @@ func validateSMTPConfig(c *Config) error {
 	return nil
 }
 
-func validateRetryConfig(c *Config) error {
-	if c.Retry.MaxAttempts < 0 {
-		return errors.New("RETRY_MAX_ATTEMPTS cannot be negative")
-	}
-	if c.Retry.BaseDelay < 0 {
-		return errors.New("RETRY_BASE_DELAY cannot be negative")
-	}
-
-	return nil
-}
-
 func validateNotificationConfig(c *Config) error {
 	if strings.TrimSpace(c.Notification.PlatformName) == "" {
 		return errors.New("PLATFORM_NAME is required")
@@ -1313,16 +1246,6 @@ func validateSMSConfig(c *Config) error {
 		}
 		if strings.TrimSpace(c.SMS.AfricasTalkingAPIKey) == "" {
 			return errors.New("AFRICASTALKING_API_KEY is required when SMS_PROVIDER=africastalking")
-		}
-	case "twilio":
-		if strings.TrimSpace(c.SMS.TwilioAccountSID) == "" {
-			return errors.New("TWILIO_ACCOUNT_SID is required when SMS_PROVIDER=twilio")
-		}
-		if strings.TrimSpace(c.SMS.TwilioAuthToken) == "" {
-			return errors.New("TWILIO_AUTH_TOKEN is required when SMS_PROVIDER=twilio")
-		}
-		if strings.TrimSpace(c.SMS.TwilioFromNumber) == "" {
-			return errors.New("TWILIO_FROM_NUMBER is required when SMS_PROVIDER=twilio")
 		}
 	default:
 		return fmt.Errorf("unsupported SMS_PROVIDER: %s", c.SMS.Provider)

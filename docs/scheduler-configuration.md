@@ -6,6 +6,47 @@ only on the portal backend. The artifact signing key belongs only on Health BI.
 This page is for operators preparing Report Scheduler settings for the portal and
 Health BI; the runtime contract is in [the scheduler backend contract](scheduler-backend.md).
 
+## Which file holds what
+
+Both environments' settings live in the two templates:
+
+| Template | Section | Read by |
+| --- | --- | --- |
+| `infra/env/prod.env.example` | "Report Scheduler: portal side (PRODUCTION)": `HEALTH_BI_*`, `REPORT_SCHEDULER_*` | Portal backend, **production** |
+| `infra/env/prod.env.example` | "Report Scheduler: Health BI side (PRODUCTION)", commented: `SCHEDULER_*`, `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `BASE_PATH` | **Health BI**, never the portal |
+| `infra/env/dev.env.example` | "Report Scheduler: portal side (DEVELOPMENT)" | Portal backend, **development** (local or external Keycloak) |
+| `infra/env/dev.env.example` | "Report Scheduler: Health BI side (DEVELOPMENT)", commented | a local **Health BI** |
+
+The Health BI sections stay commented because the portal loads its whole env file;
+`make scheduler-env` writes Health BI's values to a separate private file.
+
+`HEALTH_BI_*` names belong to the portal; `SCHEDULER_*` names belong to Health BI.
+
+### Production and development values
+
+| Setting | Production | Development (local Keycloak) |
+| --- | --- | --- |
+| Portal `HEALTH_BI_BASE_URL` | `https://dashboards.health.go.ug/report-browser` | `http://host.docker.internal:8080` |
+| Portal `HEALTH_BI_KEYCLOAK_CLIENT_ID` | `report-scheduler-worker` | `report-scheduler-worker` |
+| Portal `HEALTH_BI_KEYCLOAK_CLIENT_SECRET` | from Keycloak realm `MoH`, set on the server | filled by `make sso-up` from the local realm import |
+| Health BI `KEYCLOAK_URL`, `KEYCLOAK_REALM` | `https://auth.health.go.ug`, `MoH` | `http://localhost:8081`, `moh-realm` |
+| Health BI `SCHEDULER_PUBLIC_BASE_URL`, `BASE_PATH` | `https://dashboards.health.go.ug/report-browser`, `/report-browser` | `http://localhost:8080`, empty |
+| Health BI `SCHEDULER_KEYCLOAK_AUDIENCE`, `SCHEDULER_KEYCLOAK_ROLE` | `data-statistics`, `report_scheduler_service` | the same |
+
+### How deploys apply portal settings
+
+Each release bundle carries the setting names in `prod.env.example` with the
+defaults in `infra/env/deployment-policy.json`. During a deploy, any name missing
+from the server's private env file is appended with its default, after a backup
+of the file; a value already on the server is never changed. The scheduler
+defaults are the production Health BI URL, the `report-scheduler-worker` client
+ID, a `30s` timeout and worker interval, and a `24h` delivery-link lifetime.
+`HEALTH_BI_KEYCLOAK_CLIENT_SECRET` has no default: set it on the server, then
+redeploy or restart the backend.
+It is optional for the deploy, so a server without Health BI still deploys; the
+integration stays off until the secret is set. Health BI's settings are never
+deployed from here: install them on the Health BI server.
+
 ## Generate private files
 
 For local application services using external Keycloak:
@@ -14,7 +55,7 @@ For local application services using external Keycloak:
 make scheduler-env COMPOSE_ENV=external
 ```
 
-This updates scheduler fields in `infra/env/external-dev.env` and generates
+This updates scheduler fields in `infra/env/dev.env` and generates
 `infra/env/scheduler-healthbi.external.env` for the Health BI operator. Both files
 are private, ignored by Git/Docker builds and written with mode 0600. Unrelated
 application settings and existing worker credentials are retained. Reruns retain
@@ -75,7 +116,7 @@ or supply a reachable service/IP URL. Health BI must run separately.
 | --- | --- |
 | `HEALTH_BI_BASE_URL` | Required for integration. Health BI application base; production example uses `https://dashboards.health.go.ug/report-browser`. |
 | `HEALTH_BI_KEYCLOAK_CLIENT_ID` | Dedicated worker client; default `report-scheduler-worker`. |
-| `HEALTH_BI_KEYCLOAK_CLIENT_SECRET` | Required Keycloak-issued worker credential, or set `HEALTH_BI_KEYCLOAK_CLIENT_SECRET_FILE` (read by the backend container entrypoint, `infra/docker/backend/entrypoint.sh`). It cannot be made valid just by generating a random local string. |
+| `HEALTH_BI_KEYCLOAK_CLIENT_SECRET` | Required Keycloak-issued worker credential. It cannot be made valid just by generating a random local string. |
 | `HEALTH_BI_TIMEOUT` | HTTP timeout; default `30s`. |
 | `REPORT_SCHEDULER_WORKER_INTERVAL` | Due-work polling interval; default `30s`. |
 | `REPORT_SCHEDULER_DELIVERY_LINK_TTL` | Lifetime of portal delivery links; default `24h`. |

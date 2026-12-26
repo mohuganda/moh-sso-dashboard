@@ -122,7 +122,7 @@ its corresponding known-host entry in GitHub. Do not blindly trust a key scan.
 | --- | --- |
 | `/etc/moh-sso/deploy.json` | Paths, `mode`, public HTTPS origin, timeouts, optional backup hook. Match `deploy_root` with the GitHub `DEPLOY_ROOT` variable. |
 | `/etc/moh-sso/prod.env` | Production runtime settings from the example; DB user/name, Redis password, public URLs, external DB/DWH/DQA/provider credentials and signing key. |
-| `/etc/moh-sso/remote-proxy.env` | Required for `mode=remote`: real `APP_BIND_ADDRESS` private/VPN IPv4 owned by the application server. |
+| `APP_BIND_ADDRESS` in `/etc/moh-sso/prod.env` | For `mode=remote`: the real private/VPN IPv4 owned by the application server; preflight refuses a loopback address. A server whose `deploy.json` still names a `remote_env_file` (such as `/etc/moh-sso/remote-proxy.env`) keeps reading it. |
 | `/etc/moh-sso/secrets/db_password.txt` | Primary database credential. |
 | `/etc/moh-sso/secrets/keycloak_admin_client_secret.txt` | Keycloak service-account client secret. |
 | `/etc/moh-sso/secrets/keycloak_web_client_secret.txt` | Browser-login client secret. |
@@ -189,7 +189,7 @@ changes are silently applied during an application rollout.
 ### Keycloak callback and connectivity
 
 Set Keycloak's exact web-client callback to the environment's
-`https://PUBLIC_DOMAIN/api/v1/auth/callback`; match `LOGIN_URL`,
+`https://PUBLIC_DOMAIN/api/v1/auth/callback`; match `KEYCLOAK_REDIRECT_URI`,
 `FRONTEND_BASE_URL`, allowed return origins and cookie domain in the server env.
 Backend-to-Keycloak and database URLs must be reachable from the application host.
 Test TLS/DNS and direct private upstream connectivity before the first rollout.

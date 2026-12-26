@@ -17,7 +17,6 @@ backend/go.work.sum
 scripts/__pycache__/
 
 app.dev.env
-app.external-dev.env
 
 # Deployment credentials and generated local state
 infra/env/*.env
@@ -36,3 +35,8 @@ infra/portal/portal-config.json
 
 # Throwaway Keycloak for app testing (infra/scripts/app-auth-lab.py)
 .app-auth-lab/
+
+# Local TLS material; generate it per machine, never commit keys.
+infra/certs/
+*.p12
+*-key.pem
