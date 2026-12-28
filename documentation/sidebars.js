@@ -140,6 +140,7 @@ export default {
               label: 'Portal sign-in and back-channel logout',
             },
             'docs/architecture/identity-sync',
+            'docs/architecture/application-events',
             'docs/operations/identity-sync-pilot',
           ],
         },
